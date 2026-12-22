@@ -27,6 +27,14 @@ public interface ILegacyFeatureConverter
     string Description { get; }
 
     /// <summary>
+    /// Gets a longer-form, HTML-formatted description shown when the user selects this
+    /// converter in the wizard. Should describe what the converter does automatically and
+    /// what the user needs to do manually afterwards. Rendered as trusted HTML, so do not
+    /// include script tags or untrusted input.
+    /// </summary>
+    string DetailedDescription => string.Empty;
+
+    /// <summary>
     /// Gets a short display name for the converter card UI (e.g., "Nested Content", "Macro").
     /// Defaults to <see cref="ConverterName"/> if not overridden.
     /// </summary>

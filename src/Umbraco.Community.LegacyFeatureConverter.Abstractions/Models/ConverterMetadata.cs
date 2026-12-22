@@ -16,6 +16,12 @@ public class ConverterMetadata
     public string Description { get; set; } = string.Empty;
 
     /// <summary>
+    /// Gets or sets a longer-form, HTML-formatted description shown when the user selects
+    /// this converter in the wizard.
+    /// </summary>
+    public string DetailedDescription { get; set; } = string.Empty;
+
+    /// <summary>
     /// Gets or sets a short display name for the converter card UI.
     /// </summary>
     public string ShortName { get; set; } = string.Empty;

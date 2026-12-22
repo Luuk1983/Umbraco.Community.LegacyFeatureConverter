@@ -82,6 +82,21 @@ public class MacroToRichTextBlockConverter : BaseMacroConverter
         "Replaces inline Umbraco macros inside Rich Text Editor values with element-type-backed blocks.";
 
     /// <inheritdoc />
+    public override string DetailedDescription => """
+        <h5>What's automatic</h5>
+        <ul>
+          <li>Replaces inline Umbraco macros inside Rich Text Editor values with element-type-backed blocks.</li>
+          <li>Creates target element types for each macro and wires the Rich Text data type to accept them.</li>
+          <li>Generates stub partial views containing the original macro markup and a "to-do" header.</li>
+        </ul>
+        <h5>What you'll need to do manually</h5>
+        <ul>
+          <li>Rewrite each generated stub partial view to use the new element type's properties — the original macro code is copied in as a starting point, but macro parameter access (<code>Model.MacroParameters[…]</code>) needs to be replaced with the element-type model.</li>
+          <li>Macros that no longer exist in the registry are left as orphan markup with warnings — run the Thorough approach to recover them where possible.</li>
+        </ul>
+        """;
+
+    /// <inheritdoc />
     public override string TargetShapeAlias => "richTextBlock";
 
     /// <summary>

@@ -67,7 +67,7 @@ public class NestedContentConverter : BasePropertyConverter
     public override string ConverterName => "Nested Content to Block List";
 
     /// <inheritdoc />
-    public string ShortName => "Nested Content";
+    public override string ShortName => "Nested Content";
 
     /// <inheritdoc />
     public override string[] SourcePropertyEditorAliases => new[]
@@ -81,6 +81,21 @@ public class NestedContentConverter : BasePropertyConverter
     /// <inheritdoc />
     public override string Description =>
         "Converts Nested Content properties to Block List properties, preserving all content and structure.";
+
+    /// <inheritdoc />
+    public override string DetailedDescription => """
+        <h5>What's automatic</h5>
+        <ul>
+          <li>Converts Nested Content properties in place — same alias, same content node.</li>
+          <li>Creates equivalent Block List data types with element types mapped from the existing Nested Content element types.</li>
+          <li>Migrates all stored content values to the Block List format.</li>
+          <li>uSync-friendly: schema changes are picked up by uSync exports on the next run.</li>
+        </ul>
+        <h5>What you'll need to do manually</h5>
+        <ul>
+          <li>Update Razor views, partials, and any C# code that reads the property — the published model now returns a Block List collection instead of a Nested Content collection.</li>
+        </ul>
+        """;
 
     /// <summary>
     /// Creates a Block List data type based on the Nested Content configuration.

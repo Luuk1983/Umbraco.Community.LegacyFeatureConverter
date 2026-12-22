@@ -23,30 +23,19 @@
                 <umb-box>
                     <umb-box-header title-key="legacyConverter_selectConverter"></umb-box-header>
                     <umb-box-content>
-                        <p class="mb3 text-muted">
-                            <localize key="legacyConverter_selectConverterDescription">
-                                Choose a converter to start the conversion process.
-                            </localize>
-                        </p>
-
-                        <!-- Category filter — only shown when more than one category is present -->
-                        <div class="lfc-converter-filter-tabs mb3" ng-if="vm.availableCategories.length > 1">
-                            <uui-button look="{{vm.categoryFilter === 'all' ? 'primary' : 'secondary'}}"
-                                        ng-click="vm.setCategoryFilter('all')">
-                                <localize key="legacyConverter_categoryAll">All</localize>
-                            </uui-button>
-                            <uui-button ng-repeat="cat in vm.availableCategories"
-                                        look="{{vm.categoryFilter === cat ? 'primary' : 'secondary'}}"
-                                        ng-click="vm.setCategoryFilter(cat)">
-                                {{cat}}
-                            </uui-button>
-                        </div>
-
                         <div class="lfc-converter-cards">
                             <div class="lfc-converter-card"
-                                 ng-repeat="converter in vm.filteredConverters()"
-                                 ng-class="{'--selected': vm.selectedConverter === converter}"
+                                 ng-repeat="converter in vm.converters"
+                                 ng-class="{ '--expanded': vm.selectedConverter === converter }"
                                  ng-click="vm.selectConverter(converter)">
+                                <button type="button"
+                                        class="lfc-converter-card__close"
+                                        ng-if="vm.selectedConverter === converter"
+                                        ng-click="$event.stopPropagation(); vm.closeConverter()"
+                                        title="Choose another converter">
+                                    <umb-icon icon="icon-delete"></umb-icon>
+                                    <span><localize key="legacyConverter_clearSelection">Clear selection</localize></span>
+                                </button>
                                 <div class="lfc-converter-card__header">
                                     <umb-icon icon="{{converter.icon || 'icon-axis-rotation'}}" class="lfc-converter-card__icon"></umb-icon>
                                     <span class="lfc-converter-card__title">{{converter.shortName || converter.name}}</span>
@@ -55,6 +44,10 @@
                                     {{converter.category || 'Property editor'}}
                                 </uui-tag>
                                 <p class="lfc-converter-card__description">{{converter.description}}</p>
+                                <div class="lfc-converter-card__details"
+                                     ng-if="vm.selectedConverter === converter && converter.detailedDescription"
+                                     ng-bind-html="vm.getDetailedDescriptionHtml(converter)">
+                                </div>
                             </div>
                         </div>
                     </umb-box-content>
@@ -92,15 +85,15 @@
                                 <div ng-if="vm.impactMode !== 'macros'">
                                     <p class="lfc-approach-block__description">
                                         <localize key="legacyConverter_approachPropertyFastDescription">
-                                            Scans document types for properties using the legacy editor. Updates all matching document types, their data types, and all associated content. Document types with no content are also updated.
+                                            Reasons from your data types. Finds every document type whose properties still use the legacy editor, updates the matching data types in place, and converts the associated content. Fastest because it doesn't have to scan content values.
                                         </localize>
                                     </p>
                                     <ul class="lfc-approach-block__traits">
                                         <li class="lfc-approach-block__pro">
-                                            <localize key="legacyConverter_approachPropertyFastPro1">Fast — no extra content value scanning required.</localize>
+                                            <localize key="legacyConverter_approachPropertyFastPro1">Quick — no per-content scanning.</localize>
                                         </li>
                                         <li class="lfc-approach-block__con">
-                                            <localize key="legacyConverter_approachPropertyFastCon1">Does not catch document types already updated by uSync whose content was never migrated.</localize>
+                                            <localize key="legacyConverter_approachPropertyFastCon1">Won't find content stored under a document type whose data type has already been swapped to the new editor (for example by a previous partial migration, or because uSync imported an updated schema without the corresponding content). Use Thorough in that case.</localize>
                                         </li>
                                     </ul>
                                 </div>
@@ -109,15 +102,15 @@
                                 <div ng-if="vm.impactMode === 'macros'">
                                     <p class="lfc-approach-block__description">
                                         <localize key="legacyConverter_approachMacroFastDescription">
-                                            Reasons from the macro registry. Converts every selected macro (creating element types, configuring macro-enabled Rich Text data types, writing stub partial views) and rewrites every content node that references those macros.
+                                            Reasons from the macro registry. Converts every selected macro — creating element types, wiring up macro-enabled Rich Text data types, writing stub partial views — and rewrites every content node that references those macros.
                                         </localize>
                                     </p>
                                     <ul class="lfc-approach-block__traits">
                                         <li class="lfc-approach-block__pro">
-                                            <localize key="legacyConverter_approachMacroFastPro1">Fast and predictable — only walks content for macros currently in the registry.</localize>
+                                            <localize key="legacyConverter_approachMacroFastPro1">Quick — only walks content for macros currently in the registry.</localize>
                                         </li>
                                         <li class="lfc-approach-block__con">
-                                            <localize key="legacyConverter_approachMacroFastCon1">Does not catch leftover macro markup whose IMacro was removed after a previous conversion. Reports any orphans in the log so you know to run Thorough if needed.</localize>
+                                            <localize key="legacyConverter_approachMacroFastCon1">Won't catch orphan macro markup whose definition has already been removed (for example after a previous conversion deleted the IMacro). Use Thorough in that case.</localize>
                                         </li>
                                     </ul>
                                 </div>
@@ -141,18 +134,18 @@
                                 <div ng-if="vm.impactMode !== 'macros'">
                                     <p class="lfc-approach-block__description">
                                         <localize key="legacyConverter_approachPropertyThoroughDescription">
-                                            Everything the Fast approach does, plus a direct scan of content values to find any unconverted data. Catches the uSync scenario and recovers from partial migration failures.
+                                            Reasons from your content. Everything Fast does, plus a direct scan of stored content values to find any legacy data that the schema-driven scan would miss. Use this when something went wrong in a previous conversion, or when the data types have already been updated or removed — a common uSync scenario where the schema was imported but the content was never migrated.
                                         </localize>
                                     </p>
                                     <ul class="lfc-approach-block__traits">
                                         <li class="lfc-approach-block__pro">
-                                            <localize key="legacyConverter_approachPropertyThoroughPro1">Finds unconverted content even when the document type schema was already updated.</localize>
+                                            <localize key="legacyConverter_approachPropertyThoroughPro1">Finds unconverted content even when the data type no longer points at the legacy editor.</localize>
                                         </li>
                                         <li class="lfc-approach-block__pro">
-                                            <localize key="legacyConverter_approachPropertyThoroughPro2">Safe to run after a partial or failed migration to ensure nothing was missed.</localize>
+                                            <localize key="legacyConverter_approachPropertyThoroughPro2">Safe to run after a partial or failed migration to mop up what was missed.</localize>
                                         </li>
                                         <li class="lfc-approach-block__con">
-                                            <localize key="legacyConverter_approachPropertyThoroughCon1">Slower: scans actual content values in addition to the schema.</localize>
+                                            <localize key="legacyConverter_approachPropertyThoroughCon1">Slower — scans actual content values in addition to the schema.</localize>
                                         </li>
                                     </ul>
                                 </div>
@@ -161,18 +154,18 @@
                                 <div ng-if="vm.impactMode === 'macros'">
                                     <p class="lfc-approach-block__description">
                                         <localize key="legacyConverter_approachMacroThoroughDescription">
-                                            Everything the Fast approach does, plus a recovery pass over orphan macro markup. For aliases whose IMacro was removed after a prior conversion, the converter looks for an existing element type with a matching alias and rewrites the orphan markup against it. Aliases with no matching element type are logged as warnings.
+                                            Reasons from your content. Everything Fast does, plus a recovery pass over orphan macro markup. For aliases whose IMacro was removed after a previous conversion, the converter looks for an existing element type with a matching alias and rewrites the orphan markup against it. Aliases with no matching element type are logged as warnings.
                                         </localize>
                                     </p>
                                     <ul class="lfc-approach-block__traits">
                                         <li class="lfc-approach-block__pro">
-                                            <localize key="legacyConverter_approachMacroThoroughPro1">Recovers content where the IMacro definition was cleaned up but the element type is still in place.</localize>
+                                            <localize key="legacyConverter_approachMacroThoroughPro1">Recovers content where the macro definition was cleaned up but the element type is still in place.</localize>
                                         </li>
                                         <li class="lfc-approach-block__pro">
                                             <localize key="legacyConverter_approachMacroThoroughPro2">Safe to run after a partial or failed earlier conversion.</localize>
                                         </li>
                                         <li class="lfc-approach-block__con">
-                                            <localize key="legacyConverter_approachMacroThoroughCon1">Slower: scans every content node with macro-enabled Rich Text properties for orphan markup.</localize>
+                                            <localize key="legacyConverter_approachMacroThoroughCon1">Slower — scans every content node with macro-enabled Rich Text properties.</localize>
                                         </li>
                                     </ul>
                                 </div>
@@ -477,39 +470,159 @@
                     </umb-box-content>
                 </umb-box>
 
-                <!-- Summary -->
+            </div>
+
+            <!-- Step 5: Review -->
+            <div ng-if="vm.currentStep === 4">
                 <umb-box>
-                    <umb-box-header title-key="legacyConverter_summary"></umb-box-header>
+                    <umb-box-header title-key="legacyConverter_reviewTitle"></umb-box-header>
                     <umb-box-content>
-                        <p>
-                            <strong><localize key="legacyConverter_converter">Converter</localize>:</strong>
-                            {{vm.selectedConverter.name}}
+                        <p class="mb3 text-muted">
+                            <localize key="legacyConverter_reviewDescription">
+                                Review your conversion before queueing it. Nothing has been saved yet — use Previous to make changes, or Queue conversion to start.
+                            </localize>
                         </p>
-                        <p>
-                            <strong><localize key="legacyConverter_approach">Approach</localize>:</strong>
-                            {{vm.approach}}
-                        </p>
-                        <p ng-if="vm.impactMode === 'docTypes'">
-                            <strong><localize key="legacyConverter_selectedDocTypes">Selected document types</localize>:</strong>
-                            {{vm.getSelectedDocTypeCount()}}
-                        </p>
-                        <p ng-if="vm.impactMode === 'docTypes'">
-                            <strong><localize key="legacyConverter_contentNodes">Content nodes</localize>:</strong>
-                            {{vm.getSelectedContentCount()}}
-                        </p>
-                        <p ng-if="vm.impactMode === 'macros'">
-                            <strong><localize key="legacyConverter_selectedMacros">Selected macros</localize>:</strong>
-                            {{vm.getSelectedMacroCount()}}
-                        </p>
-                        <p ng-if="vm.impactMode === 'macros'">
-                            <strong><localize key="legacyConverter_contentNodes">Content nodes</localize>:</strong>
-                            {{vm.plan.totalContentNodes}}
-                        </p>
-                        <p ng-if="vm.settings.isTestRun">
-                            <uui-tag color="warning" look="secondary">
-                                <localize key="legacyConverter_testRunOnly">Test run only</localize>
-                            </uui-tag>
-                        </p>
+
+                        <!-- Test-run banner -->
+                        <div ng-if="vm.settings.isTestRun" class="lfc-review-banner --warning">
+                            <umb-icon icon="icon-lab"></umb-icon>
+                            <span>
+                                <localize key="legacyConverter_reviewTestRunBanner">
+                                    This is a test run — no changes will be saved. Use it to preview the conversion.
+                                </localize>
+                            </span>
+                        </div>
+
+                        <!-- Top-level facts -->
+                        <div class="lfc-review-grid">
+                            <div class="lfc-review-item">
+                                <span class="lfc-review-item__label"><localize key="legacyConverter_converter">Converter</localize></span>
+                                <div class="lfc-review-item__value">
+                                    <umb-icon icon="{{vm.selectedConverter.icon || 'icon-axis-rotation'}}" class="mr1"></umb-icon>
+                                    <span>{{vm.selectedConverter.name}}</span>
+                                </div>
+                            </div>
+                            <div class="lfc-review-item">
+                                <span class="lfc-review-item__label"><localize key="legacyConverter_approach">Approach</localize></span>
+                                <span class="lfc-review-item__value">{{vm.approach}}</span>
+                            </div>
+                            <div class="lfc-review-item">
+                                <span class="lfc-review-item__label"><localize key="legacyConverter_runMode">Run mode</localize></span>
+                                <span class="lfc-review-item__value">
+                                    <localize ng-if="vm.settings.isTestRun" key="legacyConverter_modeTestRun">Test run only</localize>
+                                    <localize ng-if="!vm.settings.isTestRun" key="legacyConverter_modeConversionRun">Conversion run</localize>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Counts: doc types -->
+                        <div class="lfc-impact-totals mb3 mt3" ng-if="vm.impactMode === 'docTypes'">
+                            <div class="lfc-impact-total">
+                                <span class="lfc-impact-total__value">{{vm.getSelectedDocTypeCount()}}</span>
+                                <span class="lfc-impact-total__label"><localize key="legacyConverter_documentTypes">document types</localize></span>
+                            </div>
+                            <div class="lfc-impact-total">
+                                <span class="lfc-impact-total__value">{{vm.getSelectedContentCount()}}</span>
+                                <span class="lfc-impact-total__label"><localize key="legacyConverter_contentNodes">content nodes</localize></span>
+                            </div>
+                            <div class="lfc-impact-total">
+                                <span class="lfc-impact-total__value">{{vm.getSelectedPropertyCount()}}</span>
+                                <span class="lfc-impact-total__label"><localize key="legacyConverter_properties">properties</localize></span>
+                            </div>
+                        </div>
+
+                        <!-- Counts: macros -->
+                        <div class="lfc-impact-totals mb3 mt3" ng-if="vm.impactMode === 'macros'">
+                            <div class="lfc-impact-total">
+                                <span class="lfc-impact-total__value">{{vm.getSelectedMacroCount()}}</span>
+                                <span class="lfc-impact-total__label"><localize key="legacyConverter_macros">macros</localize></span>
+                            </div>
+                            <div class="lfc-impact-total">
+                                <span class="lfc-impact-total__value">{{vm.plan.totalMacroUsages}}</span>
+                                <span class="lfc-impact-total__label"><localize key="legacyConverter_macroUsage">Usage</localize></span>
+                            </div>
+                            <div class="lfc-impact-total">
+                                <span class="lfc-impact-total__value">{{vm.plan.totalContentNodes}}</span>
+                                <span class="lfc-impact-total__label"><localize key="legacyConverter_contentNodes">content nodes</localize></span>
+                            </div>
+                        </div>
+                    </umb-box-content>
+                </umb-box>
+
+                <!-- Selected items list -->
+                <umb-box>
+                    <umb-box-header title-key="legacyConverter_reviewSelectedItems"></umb-box-header>
+                    <umb-box-content>
+                        <!-- Doc types -->
+                        <uui-table ng-if="vm.impactMode === 'docTypes'">
+                            <uui-table-column></uui-table-column>
+                            <uui-table-column style="width: 120px;"></uui-table-column>
+                            <uui-table-column style="width: 110px;"></uui-table-column>
+                            <uui-table-head>
+                                <uui-table-head-cell><localize key="legacyConverter_documentType">Document type</localize></uui-table-head-cell>
+                                <uui-table-head-cell><localize key="legacyConverter_contentNodes">Content nodes</localize></uui-table-head-cell>
+                                <uui-table-head-cell><localize key="legacyConverter_properties">Properties</localize></uui-table-head-cell>
+                            </uui-table-head>
+                            <uui-table-row ng-repeat="docType in vm.plan.documentTypes | filter:{selected:true}">
+                                <uui-table-cell>
+                                    <div class="lfc-impact-doctype">
+                                        <umb-icon icon="{{docType.icon || 'icon-document'}}" class="mr1"></umb-icon>
+                                        <span>{{docType.name}}</span>
+                                        <small class="text-muted ml1">({{docType.alias}})</small>
+                                    </div>
+                                </uui-table-cell>
+                                <uui-table-cell>{{docType.contentNodeCount}}</uui-table-cell>
+                                <uui-table-cell>{{docType.propertyCount}}</uui-table-cell>
+                            </uui-table-row>
+                        </uui-table>
+
+                        <!-- Macros -->
+                        <uui-table ng-if="vm.impactMode === 'macros'">
+                            <uui-table-column></uui-table-column>
+                            <uui-table-column style="width: 90px;"></uui-table-column>
+                            <uui-table-column style="width: 160px;"></uui-table-column>
+                            <uui-table-head>
+                                <uui-table-head-cell><localize key="legacyConverter_macro">Macro</localize></uui-table-head-cell>
+                                <uui-table-head-cell><localize key="legacyConverter_macroUsage">Usage</localize></uui-table-head-cell>
+                                <uui-table-head-cell><localize key="legacyConverter_macroTargetElementType">Target element type</localize></uui-table-head-cell>
+                            </uui-table-head>
+                            <uui-table-row ng-repeat="macro in vm.plan.macros | filter:{selected:true}">
+                                <uui-table-cell>
+                                    <div class="lfc-impact-doctype">
+                                        <umb-icon icon="{{macro.icon || 'icon-settings-alt'}}" class="mr1"></umb-icon>
+                                        <span>{{macro.name}}</span>
+                                        <small class="text-muted ml1">({{macro.alias}})</small>
+                                    </div>
+                                </uui-table-cell>
+                                <uui-table-cell>{{macro.usageCount}}</uui-table-cell>
+                                <uui-table-cell>{{macro.targetElementTypeAlias}}</uui-table-cell>
+                            </uui-table-row>
+                        </uui-table>
+                    </umb-box-content>
+                </umb-box>
+
+                <!-- Active settings -->
+                <umb-box>
+                    <umb-box-header title-key="legacyConverter_reviewSettings"></umb-box-header>
+                    <umb-box-content>
+                        <ul class="lfc-review-settings">
+                            <li>
+                                <strong><localize key="legacyConverter_runTestFirst">Run test first</localize>:</strong>
+                                <span>{{vm.settings.runTestFirst ? 'On' : 'Off'}}</span>
+                            </li>
+                            <li>
+                                <strong><localize key="legacyConverter_stopOnError">Stop on error</localize>:</strong>
+                                <span>{{vm.settings.stopOnError ? 'On' : 'Off'}}</span>
+                            </li>
+                            <li ng-if="!vm.settings.isTestRun">
+                                <strong><localize key="legacyConverter_publishAfterConversion">Publish after conversion</localize>:</strong>
+                                <span>{{vm.settings.publishAfterConversion ? 'On' : 'Off'}}</span>
+                            </li>
+                            <li ng-if="vm.selectedConverter.category === 'Macro'">
+                                <strong><localize key="legacyConverter_generateStubPartialViews">Generate stub partial views</localize>:</strong>
+                                <span>{{vm.settings.generateStubPartialViews ? 'On' : 'Off'}}</span>
+                            </li>
+                        </ul>
                     </umb-box-content>
                 </umb-box>
             </div>

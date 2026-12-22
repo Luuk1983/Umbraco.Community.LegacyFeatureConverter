@@ -91,6 +91,18 @@ public abstract class BasePropertyConverter : IPropertyConverter
     public abstract string Description { get; }
 
     /// <inheritdoc />
+    public virtual string ShortName => ConverterName;
+
+    /// <inheritdoc />
+    public virtual string Icon => "icon-axis-rotation";
+
+    /// <inheritdoc />
+    public virtual string Category => "Property editor";
+
+    /// <inheritdoc />
+    public virtual string DetailedDescription => string.Empty;
+
+    /// <inheritdoc />
     public virtual async Task<ConversionResult> ExecuteConversionAsync(
         ConversionOptions options,
         IProgress<ConversionProgress>? progress = null,

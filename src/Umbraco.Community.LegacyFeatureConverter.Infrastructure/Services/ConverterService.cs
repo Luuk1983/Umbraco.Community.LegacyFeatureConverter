@@ -90,6 +90,7 @@ public class ConverterService : IConverterService
                 {
                     Name = converter.ConverterName,
                     Description = converter.Description,
+                    DetailedDescription = converter.DetailedDescription,
                     ShortName = converter.ShortName,
                     Icon = converter.Icon,
                     Category = converter.Category,
@@ -125,6 +126,7 @@ public class ConverterService : IConverterService
                 {
                     Name = macroConverter.ConverterName,
                     Description = macroConverter.Description,
+                    DetailedDescription = macroConverter.DetailedDescription,
                     ShortName = macroConverter.ShortName,
                     Icon = macroConverter.Icon,
                     Category = macroConverter.Category,

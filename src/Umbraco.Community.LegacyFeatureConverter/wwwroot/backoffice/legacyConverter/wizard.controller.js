@@ -4,25 +4,24 @@
     angular.module('umbraco')
         .controller('legacyConverter.wizard.controller', LegacyConverterWizardController);
 
-    LegacyConverterWizardController.$inject = ['$scope', '$http', 'notificationsService'];
+    LegacyConverterWizardController.$inject = ['$scope', '$http', '$sce', 'notificationsService'];
 
     /**
      * Wizard controller for starting a new conversion.
-     * Step 1: Converter selection (with category filter: All / Property editor / Macro)
+     * Step 1: Converter selection
      * Step 2: Approach selection (Fast, Thorough) — applies to both families with family-specific meaning
      * Step 3: Impact overview — pre-computed plan with counts (doc-types OR macros depending on category)
-     * Step 4: Settings and confirmation
+     * Step 4: Settings
+     * Step 5: Review — final confirmation before queueing
      */
-    function LegacyConverterWizardController($scope, $http, notificationsService) {
+    function LegacyConverterWizardController($scope, $http, $sce, notificationsService) {
         var vm = this;
         var apiBase = '/umbraco/backoffice/LegacyFeatureConverter/LegacyConverterApi';
 
         // === State ===
         vm.currentStep = 0;
-        vm.steps = ['Converter', 'Approach', 'Impact', 'Settings'];
+        vm.steps = ['Converter', 'Approach', 'Impact', 'Settings', 'Review'];
         vm.converters = $scope.model.converters || [];
-        vm.categoryFilter = 'all'; // 'all' | 'Property editor' | 'Macro'
-        vm.availableCategories = computeAvailableCategories(vm.converters);
         vm.selectedConverter = null;
         vm.approach = 'Fast';
         vm.plan = null;
@@ -48,8 +47,8 @@
         vm.nextDisabled = nextDisabled;
         vm.cancel = cancel;
         vm.selectConverter = selectConverter;
-        vm.setCategoryFilter = setCategoryFilter;
-        vm.filteredConverters = filteredConverters;
+        vm.closeConverter = closeConverter;
+        vm.getDetailedDescriptionHtml = getDetailedDescriptionHtml;
         vm.selectApproach = selectApproach;
         vm.setRunMode = setRunMode;
         vm.toggleSelectAll = toggleSelectAll;
@@ -66,45 +65,22 @@
             $scope.model.close();
         }
 
-        /**
-         * Computes the set of distinct categories present in the converter list so the
-         * filter tabs only show options that actually have converters. Always includes
-         * the "all" pseudo-category.
-         */
-        function computeAvailableCategories(converters) {
-            var set = {};
-            (converters || []).forEach(function (c) {
-                if (c.category) {
-                    set[c.category] = true;
-                }
-            });
-            return Object.keys(set).sort();
-        }
-
-        function setCategoryFilter(category) {
-            vm.categoryFilter = category;
-            // Clear the selected converter if it no longer matches the filter so the
-            // user isn't carrying along a hidden selection.
-            if (vm.selectedConverter
-                && category !== 'all'
-                && vm.selectedConverter.category !== category) {
-                vm.selectedConverter = null;
-            }
-        }
-
-        function filteredConverters() {
-            if (vm.categoryFilter === 'all') {
-                return vm.converters;
-            }
-            return vm.converters.filter(function (c) {
-                return c.category === vm.categoryFilter;
-            });
-        }
-
         function selectConverter(converter) {
             vm.selectedConverter = converter;
             // Drive which Impact table we show in step 2.
             vm.impactMode = (converter && converter.category === 'Macro') ? 'macros' : 'docTypes';
+        }
+
+        function closeConverter() {
+            vm.selectedConverter = null;
+            vm.impactMode = 'docTypes';
+        }
+
+        function getDetailedDescriptionHtml(converter) {
+            if (!converter || !converter.detailedDescription) {
+                return '';
+            }
+            return $sce.trustAsHtml(converter.detailedDescription);
         }
 
         function selectApproach(approach) {

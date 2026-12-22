@@ -61,10 +61,10 @@ public class MediaPickerConverter : BasePropertyConverter
     public override string ConverterName => "Legacy Media Picker to MediaPicker3";
 
     /// <inheritdoc />
-    public string ShortName => "Media Picker";
+    public override string ShortName => "Media Picker";
 
     /// <inheritdoc />
-    public string Icon => "icon-picture";
+    public override string Icon => "icon-picture";
 
     /// <inheritdoc />
     public override string[] SourcePropertyEditorAliases => new[]
@@ -79,6 +79,20 @@ public class MediaPickerConverter : BasePropertyConverter
     /// <inheritdoc />
     public override string Description =>
         "Converts legacy MediaPicker2 and MultipleMediaPicker properties to the modern MediaPicker3 format with support for crops and focal points.";
+
+    /// <inheritdoc />
+    public override string DetailedDescription => """
+        <h5>What's automatic</h5>
+        <ul>
+          <li>Converts MediaPicker2 and MultipleMediaPicker properties in place.</li>
+          <li>Migrates stored content values to MediaPicker3, preserving crops and focal points where present.</li>
+          <li>uSync-friendly: schema changes are picked up by uSync exports on the next run.</li>
+        </ul>
+        <h5>What you'll need to do manually</h5>
+        <ul>
+          <li>Frontend code that reads the property may need adjustments — MediaPicker3 returns a different model than MediaPicker2.</li>
+        </ul>
+        """;
 
     /// <summary>
     /// Creates a MediaPicker3 data type with sensible defaults based on the source picker type.

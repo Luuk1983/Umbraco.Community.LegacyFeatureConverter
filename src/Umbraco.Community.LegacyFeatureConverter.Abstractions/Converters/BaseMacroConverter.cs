@@ -91,6 +91,9 @@ public abstract class BaseMacroConverter : IMacroConverter
     public virtual string Icon => "icon-code";
 
     /// <inheritdoc />
+    public virtual string DetailedDescription => string.Empty;
+
+    /// <inheritdoc />
     public abstract string TargetShapeAlias { get; }
 
     /// <inheritdoc />
